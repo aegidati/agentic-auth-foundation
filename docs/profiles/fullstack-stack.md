@@ -9,24 +9,24 @@ This recipe describes the recommended authentication architecture for projects u
 
 ## Recommended AuthProvider
 
-Unified Azure Entra ID via MSAL React (web) and MSAL Mobile SDK (mobile).
+Unified Auth0 via `@auth0/auth0-react` (web) e Auth0 Flutter SDK / `react-native-auth0` (mobile).
 
-Rationale: A single Entra ID application registration (or two related registrations sharing the same backend audience) ensures identical JWT validation on the backend regardless of which client issued the request.
+Rationale: Un singolo tenant Auth0 con una singola API registration consente a entrambi i client (React web e mobile) di produrre JWT con identico audience e issuer. Il backend Node/TypeScript esegue la stessa validazione indipendentemente dal client.
 
 ## Token Strategy
 
 **Common to both clients**:
-- IdentityToken: JWT signed by Entra ID, same audience, same issuer
+- IdentityToken: JWT signed by Auth0, same audience, same issuer
 - Backend validation: identical path for web and mobile requests
 - Tenant context: carried in request header `X-Tenant-Context: <tenantId>`
 
 **Web client (React)**:
-- RefreshCredential stored in MSAL browser cache (sessionStorage or configured variant)
-- Token refresh via `acquireTokenSilent`
+- RefreshCredential stored in Auth0 SDK cache (memory by default, or `localstorage` if configured)
+- Token refresh via `getAccessTokenSilently`
 
 **Mobile client (Flutter)**:
 - RefreshCredential stored in platform-specific secure storage (Keychain/Keystore)
-- Token refresh via MSAL mobile SDK
+- Token refresh via Auth0 Flutter SDK / react-native-auth0
 
 ## Session Model
 
@@ -51,13 +51,13 @@ Tenant switching is available on both clients. When a User switches tenant on we
 
 Web (React) — same as web-stack profile:
 ```
-app/web/src/auth/           — msalConfig, AuthContext, useAuth, ProtectedRoute
+app/web/src/auth/           — auth0Config, Auth0ProviderWithNavigate, useAuth, ProtectedRoute
 app/web/src/services/       — apiClient with token injection
 ```
 
 Mobile (Flutter) — same as mobile-stack profile:
 ```
-app/client/lib/auth/        — msal_config, auth_service, auth_state
+app/client/lib/auth/        — auth0_config, auth_service, auth_state
 app/client/lib/services/    — api_client with token injection
 ```
 
@@ -70,7 +70,7 @@ app/backend/src/auth/       — tokenValidator, authMiddleware, permissionChecke
 
 In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve these for fullstack-stack:
 
-1. **Unified vs Separate App Registrations**: one Entra ID app registration for both clients, or separate registrations sharing the same backend audience?
+1. **Unified Auth0 API Registration**: one Auth0 API registration with a single audience for both clients, or separate Auth0 applications per client (both targeting the same API)?
 2. **Cross-Client Logout Synchronization**: if User logs out on web, should the mobile session also be invalidated? Requires server-side token revocation or push notification.
 3. **Tenant Context Consistency**: can web and mobile sessions be active in different tenants simultaneously? Document the business rule.
 4. **Composition Layer Auth**: if a composition layer (e.g. API gateway) sits in front of the backend, where does token validation occur? At the gateway or at each service?

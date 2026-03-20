@@ -9,14 +9,14 @@ This recipe describes the recommended authentication architecture for projects u
 
 ## Recommended AuthProvider
 
-Azure Entra ID via OAuth 2.0 Client Credentials flow (Service Principal).
+Auth0 via OAuth 2.0 Client Credentials flow (Machine-to-Machine Application).
 
-Rationale: Service-to-service authentication in the Entra ID ecosystem uses Client Credentials, eliminating the need for user-interactive flows while providing the same JWT validation model used by the other profiles.
+Rationale: Auth0 supporta Client Credentials natively tramite le M2M Application registrations. I callers ottengono un JWT standard firmato da Auth0 e il backend lo valida tramite JWKS identico agli altri profili.
 
 ## Token Strategy
 
 **IdentityToken (Access Token)**:
-- Format: JWT signed by Entra ID
+- Format: JWT signed by Auth0
 - Lifetime: short (configurable, default ~1 hour)
 - Audience: this API's registered application URI
 - Carried in: `Authorization: Bearer <token>` header
@@ -34,8 +34,8 @@ Rationale: Service-to-service authentication in the Entra ID ecosystem uses Clie
 
 Callers (other services, CLI tools, integration clients) must:
 
-1. Register their own application in Entra ID with a `client_id` and `client_secret` (or certificate).
-2. Request a token using the Client Credentials grant targeting this API's scope.
+1. Register their own application in Auth0 as a Machine-to-Machine Application with a `client_id` and `client_secret`.
+2. Request a token using the Client Credentials grant to `https://<tenant>.auth0.com/oauth/token` targeting this API's audience.
 3. Cache the token until the `exp` claim minus a safety margin.
 4. Include the token in the `Authorization: Bearer` header on every request to this API.
 
@@ -44,7 +44,7 @@ Callers (other services, CLI tools, integration clients) must:
 Identical to web-stack validation. On every protected request:
 
 1. Extract bearer token from `Authorization` header.
-2. Fetch or cache Entra ID JWKS.
+2. Fetch or cache the Auth0 JWKS from `https://<tenant>.auth0.com/.well-known/jwks.json`.
 3. Verify JWT signature.
 4. Validate `exp`, `aud`, `iss`.
 5. Extract `sub` or `appid` / `oid` from TokenClaims (service principal tokens use `oid`).
@@ -75,10 +75,10 @@ app/backend/src/
 In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve these for api-stack:
 
 1. **Caller Identity Model**: are callers mapped to User entities, or is there a separate service identity model?
-2. **App Roles vs Scopes**: use Entra ID App Roles embedded in token claims, or OAuth2 scopes?
+2. **Roles vs Scopes**: use Auth0 custom claims, Auth0 RBAC permissions, or standard OAuth2 scopes?
 3. **Tenant Context Resolution**: how is tenant determined for service-to-service calls?
-4. **Client Credentials Storage**: how do callers store `client_secret` or certificate? Key Vault recommended.
-5. **Token Caching By Callers**: do callers use MSAL, a custom cache, or raw HTTP acquisition?
+4. **Client Credentials Storage**: how do callers store `client_secret`? Secrets manager recommended.
+5. **Token Caching By Callers**: do callers implement a custom in-memory cache, or use a standard OAuth2 client library?
 
 ## Integration With IDENTITY-ACCESS Domain
 

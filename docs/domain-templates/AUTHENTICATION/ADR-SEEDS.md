@@ -8,15 +8,15 @@ Question: Which AuthProvider will the project use to issue and vouch for Identit
 
 Options to consider:
 
-- Azure Entra ID (OIDC, OAuth 2.0)
-- Auth0 or similar SaaS identity provider
-- Self-hosted OIDC provider
+- **Auth0** (recommended default for non-Microsoft stacks — OIDC/OAuth 2.0, free tier up to 7.500 MAU, official SDKs for React, React Native, Flutter, Angular, Node, .NET)
+- Azure Entra ID (recommended for Microsoft ecosystem, multi-tenant B2B, .NET stacks)
+- Self-hosted OIDC provider (e.g. Keycloak)
 - LDAP or Active Directory (enterprise federation)
 - Internal platform-managed identity store
 
 Decision point: Document the chosen AuthProvider, the protocol used, and the rationale. Record whether provider portability is a concern.
 
-Profile guidance: See the matching profile recipe in docs/profiles/ for the recommended default provider per stack.
+Profile guidance: See the matching profile recipe in docs/profiles/ for the recommended default provider per stack. Auth0 is the default for Node/TypeScript and React/React Native stacks. Microsoft.Identity.Web / Entra ID remains recommended for .NET stacks.
 
 ## Token Storage Strategy
 
@@ -55,7 +55,7 @@ Options to consider:
 - Fixed credential until expiry or revocation (simpler, higher risk if credential is leaked)
 - Rotation with a short grace period for in-flight requests
 
-Decision point: Choose based on security posture and provider capabilities. Entra ID supports both models.
+Decision point: Choose based on security posture and provider capabilities. Auth0 and Entra ID both support rotation.
 
 ## Logout And Token Revocation
 

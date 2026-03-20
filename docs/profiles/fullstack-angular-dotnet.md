@@ -17,6 +17,13 @@ Unified Azure Entra ID.
 
 All three share the same Entra ID tenant. The backend API audience is registered once and accepted universally.
 
+> **Note on provider portability**: Microsoft.Identity.Web is the recommended
+> library when the project uses Azure Entra ID as AuthProvider. If Auth0 is
+> chosen as the AuthProvider, replace Microsoft.Identity.Web with standard
+> ASP.NET Core JWT Bearer middleware (`Microsoft.AspNetCore.Authentication.JwtBearer`)
+> configured with the Auth0 JWKS endpoint and audience. The backend validation
+> pattern remains identical.
+
 ## Token Strategy
 
 Same unified JWT strategy as fullstack-stack, with .NET-specific backend:
