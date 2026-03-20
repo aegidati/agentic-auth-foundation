@@ -1,17 +1,17 @@
 # Authentication Recipe — fullstack-stack
 
 Profile: fullstack-stack
-Stack: React SPA + Flutter Client + Clean Architecture Backend (Node/TypeScript) + PostgreSQL + Composition Layer
+Stack: React SPA + React Native Client + Clean Architecture Backend (Node/TypeScript) + PostgreSQL + Composition Layer
 
 ## Overview
 
-This recipe describes the recommended authentication architecture for projects using the fullstack-stack profile. Both a React web client and a Flutter mobile client exist, sharing the same backend and the same AuthProvider. Authentication architecture must be unified so both clients use the same IdentityToken format and the same backend validation path.
+This recipe describes the recommended authentication architecture for projects using the fullstack-stack profile. Both a React web client and a React Native mobile client exist, sharing the same backend and the same AuthProvider. Authentication architecture must be unified so both clients use the same IdentityToken format and the same backend validation path.
 
 ## Recommended AuthProvider
 
-Unified Auth0 via `@auth0/auth0-react` (web) e Auth0 Flutter SDK / `react-native-auth0` (mobile).
+Unified Auth0 via `@auth0/auth0-react` (web) e `react-native-auth0` (mobile).
 
-Rationale: Un singolo tenant Auth0 con una singola API registration consente a entrambi i client (React web e mobile) di produrre JWT con identico audience e issuer. Il backend Node/TypeScript esegue la stessa validazione indipendentemente dal client.
+Rationale: Un singolo tenant Auth0 con una singola API registration consente a entrambi i client (React web e React Native mobile) di produrre JWT con identico audience e issuer. Il backend Node/TypeScript esegue la stessa validazione indipendentemente dal client.
 
 ## Token Strategy
 
@@ -24,9 +24,9 @@ Rationale: Un singolo tenant Auth0 con una singola API registration consente a e
 - RefreshCredential stored in Auth0 SDK cache (memory by default, or `localstorage` if configured)
 - Token refresh via `getAccessTokenSilently`
 
-**Mobile client (Flutter)**:
+**Mobile client (React Native)**:
 - RefreshCredential stored in platform-specific secure storage (Keychain/Keystore)
-- Token refresh via Auth0 Flutter SDK / react-native-auth0
+- Token refresh via `react-native-auth0`
 
 ## Session Model
 
@@ -43,7 +43,7 @@ Identical to web-stack validation. The backend validates the bearer token on eve
 Both clients must implement consistent tenant context handling:
 
 - React SPA: store active tenant in memory or sessionStorage, send in `X-Tenant-Context` header.
-- Flutter app: store active tenant in memory, send in `X-Tenant-Context` header.
+- React Native app: store active tenant in memory, send in `X-Tenant-Context` header.
 
 Tenant switching is available on both clients. When a User switches tenant on web, the mobile session retains the previous tenant context until the user explicitly switches there too (unless cross-client sync is implemented — see ADR).
 
@@ -55,10 +55,10 @@ app/web/src/auth/           — auth0Config, Auth0ProviderWithNavigate, useAuth,
 app/web/src/services/       — apiClient with token injection
 ```
 
-Mobile (Flutter) — same as mobile-stack profile:
+Mobile (React Native) — same as mobile-stack profile:
 ```
-app/client/lib/auth/        — auth0_config, auth_service, auth_state
-app/client/lib/services/    — api_client with token injection
+app/client/src/auth/        — auth0Config, authService, authState
+app/client/src/services/    — apiClient with token injection
 ```
 
 Backend (shared):
@@ -75,8 +75,6 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 3. **Tenant Context Consistency**: can web and mobile sessions be active in different tenants simultaneously? Document the business rule.
 4. **Composition Layer Auth**: if a composition layer (e.g. API gateway) sits in front of the backend, where does token validation occur? At the gateway or at each service?
 5. **Device Registration For Audit**: should mobile devices be registered as known devices in the User model for cross-client audit visibility?
-
-## Integration With IDENTITY-ACCESS Domain
 
 Both clients resolve identity and tenant context through the same backend:
 

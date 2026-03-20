@@ -1,20 +1,17 @@
 # Authentication Recipe — mobile-stack
 
 Profile: mobile-stack
-Stack: Flutter Client + Clean Architecture Backend (Node/TypeScript) + PostgreSQL
+Stack: React Native Client + Clean Architecture Backend (Node/TypeScript) + PostgreSQL
 
 ## Overview
 
-This recipe describes the recommended authentication architecture for projects using the mobile-stack profile. The client is a Flutter mobile application running on iOS and/or Android. The backend is a Node/TypeScript Clean Architecture service. Authentication uses a native mobile SDK delegating to the platform identity system.
-
-> **Note**: This profile covers Flutter. For React Native, the recommended AuthProvider is Auth0 via `react-native-auth0`. See the Recommended AuthProvider section for details.
+This recipe describes the recommended authentication architecture for projects using the mobile-stack profile. The client is a React Native mobile application running on iOS and/or Android. The backend is a Node/TypeScript Clean Architecture service. Authentication uses a native mobile SDK delegating to the platform identity system.
 
 ## Recommended AuthProvider
 
-Auth0 via Auth0 Flutter SDK (`auth0_flutter`) per app Flutter.
-Per React Native: Auth0 via `react-native-auth0`.
+Auth0 via `react-native-auth0`.
 
-Rationale: Auth0 fornisce SDK ufficiali per Flutter e React Native con supporto nativo al browser system (ASWebAuthenticationSession su iOS, Chrome Custom Tabs su Android), secure token storage via platform-specific mechanisms, e produce JWT standard compatibili con il backend Node/TypeScript.
+Rationale: Auth0 fornisce un SDK ufficiale per React Native (`react-native-auth0`) con supporto nativo al browser system (ASWebAuthenticationSession su iOS, Chrome Custom Tabs su Android), secure token storage via platform-specific mechanisms, e produce JWT standard compatibili con il backend Node/TypeScript.
 
 ## Token Strategy
 
@@ -27,15 +24,15 @@ Rationale: Auth0 fornisce SDK ufficiali per Flutter e React Native con supporto 
 **RefreshCredential (Refresh Token)**:
 - Lifetime: long
 - Storage: platform-specific secure storage (iOS Keychain, Android Keystore)
-- Accessed only by the Auth0 Flutter SDK / react-native-auth0, not by application code directly
+- Accessed only by `react-native-auth0`, not by application code directly
 
 ## Session Model
 
-- AuthSession lives in the Auth0 SDK-managed secure storage backed by platform storage.
+- AuthSession lives in the `react-native-auth0` SDK-managed secure storage backed by platform storage.
 - No HTTP session or server-side session store is required.
 - Backend is fully stateless: validates the IdentityToken on every request.
-- Token refresh is handled by Auth0 Flutter SDK / react-native-auth0 using the cached RefreshCredential.
-- On app restart, the Auth0 SDK restores the AuthSession from secure storage silently.
+- Token refresh is handled by `react-native-auth0` using the cached RefreshCredential.
+- On app restart, `react-native-auth0` restores the AuthSession from secure storage silently.
 
 ## Token Storage
 
@@ -63,21 +60,24 @@ The backend does not differentiate between a mobile client and a web client at t
 ## Client Scaffolding Hints
 
 ```
-app/client/lib/
-  auth/
-    auth0_config.dart          — Auth0 Flutter SDK initialization (domain, clientId, redirectUri)
-    auth_service.dart          — getCredentials (silent), login (interactive), logout
-    auth_state.dart            — AuthSession state model (logged in / logged out / loading)
+app/client/
+  src/
+    auth/
+      auth0Config.ts          — Auth0 React Native SDK initialization (domain, clientId, redirectUri)
+      authService.ts          — getCredentials (silent), login (interactive), logout
+      authState.ts            — AuthSession state model (logged in / logged out / loading)
   services/
-    api_client.dart            — HTTP client injecting bearer token on protected calls
+      apiClient.ts            — HTTP client injecting bearer token on protected calls
 ```
 
 ## ADR Seeds Specific To This Profile
 
 In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve these for mobile-stack:
 
-1. **Browser Method**: use ASWebAuthenticationSession (iOS) / Chrome Custom Tabs (Android), or embedded WebView? Auth0 SDK defaults to system browser.
-2. **Platform Secure Storage**: confirm Auth0 SDK handles Keychain/Keystore automatically, or is additional wrapping needed?
+1. **Browser Method**: use ASWebAuthenticationSession (iOS) / Chrome Custom Tabs (Android), or embedded WebView? `react-native-auth0` defaults to system browser.
+2. **Platform Secure Storage**: confirm `react-native-auth0` handles Keychain/Keystore automatically via react-native-secure-storage, or is additional wrapping needed?
+3. **Silent Auth Failure**: what is the UX when silent `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
+4. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
 3. **Silent Auth Failure**: what is the UX when silent `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
 4. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
 5. **Device Registration**: should device registration be tracked in the User or TenantMembership model for audit?

@@ -12,30 +12,29 @@ This recipe describes the recommended authentication architecture for projects u
 Unified Azure Entra ID.
 
 - Angular client: MSAL Angular (`@azure/msal-angular`)
-- Flutter client: MSAL Mobile SDK
+- React Native client: Auth0 via `react-native-auth0`
 - .NET backend: `Microsoft.Identity.Web`
 
-All three share the same Entra ID tenant. The backend API audience is registered once and accepted universally.
+All shared the same .NET backend with unified authentication. Angular uses MSAL Angular with Entra ID, while React Native uses Auth0.
 
-> **Note on provider portability**: Microsoft.Identity.Web is the recommended
-> library when the project uses Azure Entra ID as AuthProvider. If Auth0 is
-> chosen as the AuthProvider, replace Microsoft.Identity.Web with standard
-> ASP.NET Core JWT Bearer middleware (`Microsoft.AspNetCore.Authentication.JwtBearer`)
-> configured with the Auth0 JWKS endpoint and audience. The backend validation
-> pattern remains identical.
+> **Note on provider alignment**: This profile uses two different AuthProviders for the two client types to leverage platform-best-practices. The Angular client integrates with MSAL Angular for enterprise Entra ID support, while the React Native client uses Auth0 for native mobile SDKs. Both routes produce standard JWT tokens validated idiomatically by the .NET backend. For a unified provider across all clients, consider using Auth0 for both (Angular and React Native) or standardizing on Entra ID where appropriate.
 
 ## Token Strategy
 
-Same unified JWT strategy as fullstack-stack, with .NET-specific backend:
+Dual token strategy for dual providers:
 
-- Angular: `MsalInterceptor` injects bearer token automatically
-- Flutter: MSAL Mobile SDK manages tokens in platform secure storage
-- .NET backend: `Microsoft.Identity.Web` validates bearer token on every protected request
+- Angular: Bearer token from MSAL Angular (Entra ID)
+- React Native: Bearer token from `react-native-auth0` (Auth0)
+- .NET backend: validates both token types via separate middleware chains or unified JWT validation
+
+Angular: `MsalInterceptor` injects Entra ID bearer token automatically
+- React Native: `react-native-auth0` manages Auth0 bearer token for HTTP requests
+- .NET backend: `Microsoft.Identity.Web` validates Entra ID tokens; custom JWT middleware validates Auth0 tokens
 
 ## Session Model
 
 - Angular: MSAL browser cache (sessionStorage or configured variant)
-- Flutter: platform-specific secure storage (Keychain/Keystore)
+- React Native: `react-native-auth0`-managed secure storage (Keychain/Keystore)
 - .NET backend: fully stateless
 
 ## Backend Validation Pattern
@@ -59,12 +58,13 @@ app/web/src/
   auth/auth.service.ts        — login, logout, account state
 ```
 
-Flutter (mobile) — same as mobile-stack:
+React Native (mobile) — same as mobile-stack:
 ```
-app/client/lib/auth/
-  msal_config.dart
-  auth_service.dart
-  auth_state.dart
+app/client/src/
+  auth/
+    auth0Config.ts
+    authService.ts
+    authState.ts
 ```
 
 .NET backend — same as api-stack-dotnet:
@@ -79,12 +79,13 @@ app/backend/src/
 
 In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve these for fullstack-angular-dotnet:
 
-1. **Unified vs Separate App Registrations**: one registration for both Angular and Flutter, or separate registrations? Unify the backend audience regardless.
-2. **Cross-Client Logout Synchronization**: same consideration as fullstack-stack. Angular logout does not automatically invalidate Flutter session.
-3. **Tenant Context Consistency**: define business rule for cross-client tenant context differences.
-4. **App Roles vs Scopes**: align the authorization model between the .NET backend attributes and the IDENTITY-ACCESS domain — avoid duplicating permission logic in Entra ID App Roles.
-5. **Backend Running Behind API Gateway**: if a gateway (APIM or similar) sits in front of .NET, does the gateway forward the original bearer token or issue its own?
-6. **Configuration Management**: Entra ID client IDs and tenant IDs must be in Key Vault for production. Define environment variable naming conventions.
+1. **Dual Provider Strategy**: MSAL Angular (Entra ID) for web vs Auth0 for React Native. How should the backend route authentication logic? Separate middleware chains, unified validator, or policy-based dispatch?
+2. **MSAL Angular Configuration**: SPA redirect URI for Entra ID. What audience for the access token acquired by Angular?
+3. **Auth0 React Native Configuration**: What Auth0 API identifier and audience for React Native tokens?
+4. **Cross-Client Token Validation**: .NET backend must validate both Entra ID JWTs and Auth0 JWTs. How to distinguish token source? By issuer claim, or separate validation endpoints?
+5. **Cross-Client Logout Synchronization**: if User logs out on Angular, should React Native session also be invalidated? Requires coordination.
+6. **Tenant Context Consistency**: can Angular client and React Native client be active in different tenants simultaneously? State the business rule.
+7. **Configuration Management**: separate Entra ID and Auth0 credentials per environment. Use Key Vault for production.
 
 ## Integration With IDENTITY-ACCESS Domain
 
