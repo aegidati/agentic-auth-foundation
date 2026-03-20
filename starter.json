@@ -1,0 +1,7 @@
+{
+  "name": "AGENTIC-AUTH-FOUNDATION",
+  "version": "0.1.0",
+  "description": "Optional authentication foundation starter for the Agentic ecosystem. Architecture-agnostic, documentation-first, profile-driven, and intended for manual adoption after agentic-iam is in place.",
+  "entry": "README.md",
+  "stack": "architecture-agnostic, documentation-first foundation starter, profile-driven, manual adoption"
+}

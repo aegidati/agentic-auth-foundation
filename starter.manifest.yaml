@@ -1,0 +1,49 @@
+# Descriptive starter metadata for review and registry alignment.
+# This file does not claim automated installation support.
+id: agentic-auth-foundation
+name: AGENTIC-AUTH-FOUNDATION
+version: 0.1.0
+type: documentation-first-foundation
+installsInto:
+  - manual-copy
+  - subtree-vendor
+ownedPaths:
+  - docs/domain-templates/AUTHENTICATION/
+  - docs/profiles/
+  - docs/starter/
+  - app/README.md
+  - README.md
+  - starter.manifest.yaml
+  - starter.json
+dependencies:
+  - agentic-iam
+optionalDependencies: []
+provides:
+  - Authentication domain language baseline
+  - Profile-specific authentication architecture recipes for all supported project profiles
+  - Token strategy and session model documentation per project profile
+  - ADR seed set for authentication design decisions
+  - Integration guidance with the IDENTITY-ACCESS domain from agentic-iam
+requires:
+  - agentic-iam already adopted in the target project
+  - project.profile explicitly set in PROJECT-BOOTSTRAP.yaml
+  - project-specific provider registration (e.g. Entra ID, OAuth2 provider, SAML IdP)
+  - downstream ADR decisions per ADR-SEEDS.md promoted before implementation
+  - downstream runtime implementation for the chosen provider and token strategy
+postInstallChecks:
+  - Confirm agentic-iam is already adopted in the target project before proceeding.
+  - Confirm project.profile is explicitly set in PROJECT-BOOTSTRAP.yaml.
+  - Confirm the matching profile document under docs/profiles/ has been consulted.
+  - Confirm ADR seeds are promoted into project ADRs before implementation starts.
+  - Confirm provider registration is planned or in progress.
+  - Confirm authentication domain terminology (AuthProvider, IdentityToken, AuthSession, TokenClaims, AuthEvent) is preserved unless an explicit project decision justifies divergence.
+tags:
+  - agentic
+  - auth
+  - authentication
+  - profile-driven
+  - documentation-first
+  - architecture-agnostic
+  - starter
+  - foundation
+  - manual-adoption
