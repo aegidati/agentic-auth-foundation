@@ -12,6 +12,7 @@ The baseline assumes:
 - An AuthSession exists only after a successful authentication interaction with an AuthProvider.
 - A valid AuthSession carries an IdentityToken whose claims can be verified by the backend.
 - Token validation is the responsibility of the backend, not the frontend.
+- Verified claims or groups may be normalized as external authorization signals, but they do not grant platform or tenant privileges on their own.
 - Tenant context resolution (as defined in AGENTIC-IAM) occurs after successful token validation.
 - Authentication events must be observable for audit purposes.
 
@@ -74,10 +75,12 @@ Expected fields:
 Optional fields (provider-dependent):
 
 - `tenantHint`: suggested tenant context, may be used during tenant context resolution
-- `roles`: provider-assigned roles, may supplement or override domain-owned TenantRole
+- `roles`: provider-assigned roles or groups, treated only as verified external signals for downstream authorization mapping
 - `email`: user email, informational only
 
 TokenClaims must be extracted only after signature verification. Raw claims must never be trusted before verification.
+
+Verified external signals may be forwarded to the IDENTITY-ACCESS domain as inputs to platform-role resolution. They must not be interpreted inside the Authentication domain as direct grants of TenantRole, Permission, or PlatformRole.
 
 ### RefreshCredential
 
@@ -100,6 +103,7 @@ Significant state changes in the Authentication domain:
 - `AuthenticationSucceeded`: AuthProvider confirmed identity and issued an IdentityToken.
 - `AuthenticationFailed`: AuthProvider rejected the authentication attempt.
 - `TokenValidated`: Backend verified an incoming IdentityToken successfully.
+- `PrivilegedSignalNormalized`: Backend normalized verified claims or groups into a provider-agnostic signal set for downstream IAM evaluation.
 - `TokenValidationFailed`: Backend rejected an IdentityToken (expired, invalid signature, wrong audience).
 - `TokenRefreshed`: A RefreshCredential was exchanged for a new IdentityToken.
 - `SessionTerminated`: AuthSession ended due to logout, expiration, or revocation.
@@ -113,6 +117,7 @@ Primary workflows in the Authentication domain:
 - AuthProvider returns IdentityToken to client
 - Client presents IdentityToken to backend on each request
 - Backend validates IdentityToken claims and resolves User identity
+- Backend normalizes verified external role or group signals before delegating any privileged role resolution to IDENTITY-ACCESS
 - Backend resolves tenant context using IDENTITY-ACCESS domain rules
 - Client silently refreshes IdentityToken before expiry (where applicable)
 - User initiates logout, AuthSession is terminated on client and optionally server-side
@@ -123,10 +128,13 @@ Primary workflows in the Authentication domain:
 |---|---|---|
 | TokenClaims.subject | Resolves to | User.id |
 | TokenClaims.tenantHint | May inform | Tenant context resolution |
+| Verified external role or group signals | May inform | PlatformRole resolution under IAM governance |
 | TokenValidated | Precondition for | TenantMembership evaluation |
 | AuthorizationDenied | Produced by | Permission evaluation |
 
 The subject claim in a valid IdentityToken is the bridge between the Authentication domain and the IDENTITY-ACCESS domain. Backend implementations must use this claim to load the User entity before evaluating TenantMembership and Permission.
+
+If verified claims or groups are used to support platform-level privileges such as Superadmin, they must be normalized into provider-agnostic signals and delegated to IDENTITY-ACCESS for the final authorization decision. Missing, ambiguous, or invalid privileged signals must not grant elevated access.
 
 ---
 

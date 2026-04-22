@@ -49,8 +49,10 @@ Identical to web-stack:
 3. Validate `exp`, `aud`, `iss`.
 4. Extract `sub` from TokenClaims.
 5. Resolve `User` entity.
-6. Resolve tenant context.
-7. Evaluate `Permission`.
+6. Normalize any verified external role or group signals into a provider-agnostic form.
+7. Delegate any platform-role resolution, including Superadmin, to the IDENTITY-ACCESS domain.
+8. Resolve tenant context.
+9. Evaluate `Permission`.
 
 ## Client Scaffolding Hints
 
@@ -82,6 +84,9 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 After backend validates the IdentityToken:
 
 - `TokenClaims.subject` → resolves `User.id`
+- verified roles or groups may inform IAM platform-role resolution, but do not grant it directly
 - Tenant context resolved per IDENTITY-ACCESS rules
 - `TenantMembership.status` must be `Active`
 - `TenantMembership.role` determines permission scope
+
+Angular route guards and interceptors do not make the final Superadmin decision. They only assist with authenticated access and token transport.

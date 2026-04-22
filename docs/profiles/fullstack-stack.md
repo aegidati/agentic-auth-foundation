@@ -47,6 +47,8 @@ Both clients must implement consistent tenant context handling:
 
 Tenant switching is available on both clients. When a User switches tenant on web, the mobile session retains the previous tenant context until the user explicitly switches there too (unless cross-client sync is implemented — see ADR).
 
+Verified roles or groups from either client path may be normalized by the backend as external signals for IAM platform-role resolution. Neither client determines Superadmin locally.
+
 ## Client Scaffolding Hints
 
 Web (React) — same as web-stack profile:
@@ -79,6 +81,7 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 Both clients resolve identity and tenant context through the same backend:
 
 - `TokenClaims.subject` → `User.id`
+- verified roles or groups may inform IAM platform-role resolution, but do not grant it directly
 - `X-Tenant-Context` header → tenant context candidate
 - Backend validates `TenantMembership.status === Active` before evaluating permissions
 - Same `Permission` evaluation logic regardless of client origin

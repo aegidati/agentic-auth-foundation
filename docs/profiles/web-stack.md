@@ -52,8 +52,10 @@ On every protected request the backend must:
 4. Validate `exp` (expiry), `aud` (audience matches backend API URI), `iss` (issuer matches tenant).
 5. Extract `sub` (subject) from TokenClaims.
 6. Resolve `User` entity using `sub`.
-7. Resolve tenant context per IDENTITY-ACCESS domain rules.
-8. Evaluate `Permission` for the `User`-`Tenant` pair.
+7. Normalize any verified external role or group signals into a provider-agnostic form.
+8. Delegate any platform-role resolution, including Superadmin, to the IDENTITY-ACCESS domain.
+9. Resolve tenant context per IDENTITY-ACCESS domain rules.
+10. Evaluate `Permission` for the `User`-`Tenant` pair.
 
 Libraries to consider (not prescribed): `jsonwebtoken`, `jose`.
 
@@ -98,6 +100,9 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 After backend validates the IdentityToken:
 
 - `TokenClaims.subject` → resolves `User.id`
+- verified roles or groups may inform IAM platform-role resolution, but do not grant it directly
 - `User.id` + tenant context → resolves `TenantMembership`
 - `TenantMembership.status` must be `Active` to proceed
 - `TenantMembership.role` determines permission scope
+
+The React client does not determine Superadmin locally. Any privileged role resolution remains a backend and IAM concern.

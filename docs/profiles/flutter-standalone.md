@@ -58,6 +58,8 @@ Since there is no backend:
 3. Evaluate client-side permissions based on the user's claims and the locally stored rules.
 4. Control feature visibility and UI interactions based on client-side evaluation.
 
+This profile must not treat provider claims or groups as an authoritative platform-level Superadmin grant. Without a backend IAM boundary, client-side evaluation can only support local feature gating, not authoritative platform governance.
+
 Example:
 ```
 User logs in → Auth0 returns ID token + custom claims (e.g., `roles`: [admin, editor])
@@ -93,12 +95,13 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 1. **Browser Method**: use ASWebAuthenticationSession (iOS) / Chrome Custom Tabs (Android), or embedded WebView? Auth0 Flutter SDK defaults to system browser.
 2. **Platform Secure Storage**: confirm Auth0 Flutter SDK handles Keychain/Keystore automatically, or is additional wrapping needed?
 3. **Custom Claims**: does the app need to request custom claims in the ID token (e.g., roles, permissions, metadata)? Configure Auth0 app to emit them.
-4. **Authorization Rules Source**: load permission rules locally from a bundled file, a remote public endpoint, or from claims embedded in the token? Each has trade-offs for offline availability and freshness.
-5. **Silent Auth Failure**: what is the UX when `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
-6. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
-7. **Token Refresh**: how often should `getCredentials` check for token expiry and refresh? On app foreground, on every API call, or periodic background?
-8. **Offline Mode**: can the app function with a cached ID token when offline? What is the expiry tolerance before forcing re-authentication?
-9. **User Profile Updates**: if the app allows users to update their profile, where is the source of truth? Local device only, or sync back to Auth0 Management API (requires access token with appropriate scope)?
+4. **Privileged Feature Hints Vs Authoritative Roles**: if custom claims are used for local feature hints, how does the project prevent them from being described or treated as authoritative platform roles such as Superadmin?
+5. **Authorization Rules Source**: load permission rules locally from a bundled file, a remote public endpoint, or from claims embedded in the token? Each has trade-offs for offline availability and freshness.
+6. **Silent Auth Failure**: what is the UX when `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
+7. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
+8. **Token Refresh**: how often should `getCredentials` check for token expiry and refresh? On app foreground, on every API call, or periodic background?
+9. **Offline Mode**: can the app function with a cached ID token when offline? What is the expiry tolerance before forcing re-authentication?
+10. **User Profile Updates**: if the app allows users to update their profile, where is the source of truth? Local device only, or sync back to Auth0 Management API (requires access token with appropriate scope)?
 
 ## Integration With IDENTITY-ACCESS Domain
 

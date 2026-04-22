@@ -83,6 +83,8 @@ public class ResourceController : ControllerBase
 
 All secrets and IDs must be loaded from environment variables or Key Vault, never hardcoded in `appsettings.json`.
 
+Any provider-specific claims, app roles, or groups extracted after validation should be normalized into provider-agnostic external signals before being passed to IAM for platform-role resolution. They must not be treated as direct Superadmin grants by the authentication layer.
+
 ## Backend Scaffolding Hints
 
 ```
@@ -106,15 +108,17 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 
 1. **App Roles vs Scopes**: use App Roles embedded in token claims for coarse-grained access, or OAuth2 scopes? Document in ADR.
 2. **Configuration Source**: `appsettings.json` + User Secrets for development, Key Vault for production. Confirm Key Vault integration approach.
-3. **Custom Claims Mapping**: does the project need to map Entra ID claims to domain-specific claims (e.g. map `oid` to User entity ID)?
+3. **Custom Claims Mapping**: does the project need to map Entra ID claims to provider-agnostic external signals for IAM (for example `oid` to User identity and selected app roles or groups to privileged-signal inputs)?
 4. **Multi-Tenant API**: single-tenant registration or multi-tenant? If multi-tenant, validate `tid` claim against allowed tenants.
 5. **Certificate vs Secret**: for the app registration, use client certificate (preferred) or client secret?
+6. **Privileged Signal Fallback**: if expected app roles or groups are missing, should the request continue as an ordinary authenticated identity or fail closed for privileged operations?
 
 ## Integration With IDENTITY-ACCESS Domain
 
 After `Microsoft.Identity.Web` validates the token:
 
 - `User.FindFirst(ClaimTypes.NameIdentifier)?.Value` or `User.FindFirst("oid")?.Value` → resolves `User.id`
+- verified app roles or groups may be normalized as external signals for IAM platform-role resolution
 - Tenant context resolved per IDENTITY-ACCESS rules
 - `ICurrentUserService` provides a clean abstraction over `HttpContext.User` for domain use
 - `TenantMembership.status` must be `Active` before responding to any tenanted request

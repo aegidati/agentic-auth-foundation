@@ -52,8 +52,10 @@ Identical to web-stack validation. On every protected request:
 3. Validate `exp`, `aud`, `iss`.
 4. Extract `sub` from TokenClaims.
 5. Resolve `User` entity.
-6. Resolve tenant context.
-7. Evaluate `Permission`.
+6. Normalize any verified external role or group signals into a provider-agnostic form.
+7. Delegate any platform-role resolution, including Superadmin, to the IDENTITY-ACCESS domain.
+8. Resolve tenant context.
+9. Evaluate `Permission`.
 
 The backend does not differentiate between a mobile client and a web client at the token validation level.
 
@@ -78,18 +80,20 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 2. **Platform Secure Storage**: confirm `react-native-auth0` handles Keychain/Keystore automatically via react-native-secure-storage, or is additional wrapping needed?
 3. **Silent Auth Failure**: what is the UX when silent `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
 4. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
-3. **Silent Auth Failure**: what is the UX when silent `getCredentials` fails on app foreground? Re-authenticate immediately or show a dismissable prompt?
-4. **Logout Behavior**: clear local credentials only, or redirect to Auth0 logout endpoint and clear provider session?
 5. **Device Registration**: should device registration be tracked in the User or TenantMembership model for audit?
 6. **Offline Mode**: can the app function with a cached token when offline? What is the expiry tolerance?
+7. **Privileged Signal Fallback**: if verified role or group signals are missing, should the request continue as an ordinary authenticated identity or fail the privileged operation immediately?
 
 ## Integration With IDENTITY-ACCESS Domain
 
 After backend validates the IdentityToken:
 
 - `TokenClaims.subject` → resolves `User.id`
+- verified roles or groups may inform IAM platform-role resolution, but do not grant it directly
 - Tenant context resolved per IDENTITY-ACCESS rules
 - `TenantMembership.status` must be `Active`
 - `TenantMembership.role` determines permission scope
 
 Mobile clients sending tenant-scoped requests should include `X-Tenant-Context: <tenantId>` header when the User belongs to more than one tenant.
+
+The mobile client must not decide locally that the user is Superadmin. Any privileged platform-role resolution remains backend-owned and IAM-governed.

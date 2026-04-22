@@ -94,7 +94,44 @@ Options to consider:
 - Provider-side audit logs only (e.g. Entra ID sign-in logs)
 - Combination of application logs and provider audit
 
-Decision point: Ensure at minimum that authentication failures and token validation failures are captured and retainable for security incident analysis.
+Decision point: Ensure at minimum that authentication failures, token validation failures, and privileged role resolution attempts are captured and retainable for security incident analysis. Raw tokens and full unfiltered claim payloads should not be logged.
+
+## Platform Superadmin Resolution From Verified Signals
+
+Question: How should verified claims or groups contribute to resolving platform-level Superadmin privileges?
+
+Options to consider:
+
+- claim-based mapping from one or more verified token claims
+- group-based mapping from one or more verified external groups
+- hybrid mapping using both claims and groups
+- no external privileged mapping; Superadmin resolved only from internal IAM state
+
+Decision point: Define whether external signals are used, how they are normalized into a provider-agnostic form, and how the final Superadmin decision remains owned by the IDENTITY-ACCESS domain rather than by the Authentication domain.
+
+## Missing Or Incomplete Privileged Signals
+
+Question: What happens when the expected verified claim or group needed for privileged platform access is missing, ambiguous, or malformed?
+
+Options to consider:
+
+- fail-closed for privileged access while allowing ordinary authenticated identity resolution to continue
+- deny the entire request when privileged access was explicitly required
+- ignore external privileged signals entirely and rely only on internal IAM state
+
+Decision point: Select the fallback behavior for missing or incomplete privileged signals. The recommended baseline for Superadmin-sensitive actions is fail-closed.
+
+## Security Logging For Privileged Resolution
+
+Question: What minimum security logging is required when resolving privileged platform access from verified signals?
+
+Options to consider:
+
+- log normalized subject, issuer, signal type, resolution outcome, and correlation id
+- log only failures for privileged resolution attempts
+- require both application-side and provider-side audit correlation
+
+Decision point: Define the minimum structured logging payload for privileged resolution while avoiding raw token persistence and unnecessary claim disclosure.
 
 ## Tenant Context From Token Claims
 

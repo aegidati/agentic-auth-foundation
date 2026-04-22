@@ -19,6 +19,8 @@ All shared the same .NET backend with unified authentication. Angular uses MSAL 
 
 > **Note on provider alignment**: This profile uses two different AuthProviders for the two client types to leverage platform-best-practices. The Angular client integrates with MSAL Angular for enterprise Entra ID support, while the React Native client uses Auth0 for native mobile SDKs. Both routes produce standard JWT tokens validated idiomatically by the .NET backend. For a unified provider across all clients, consider using Auth0 for both (Angular and React Native) or standardizing on Entra ID where appropriate.
 
+Regardless of provider mix, any verified app roles, claims, or groups must be normalized into provider-agnostic external signals before IAM evaluates platform-level privileges such as Superadmin.
+
 ## Token Strategy
 
 Dual token strategy for dual providers:
@@ -92,6 +94,9 @@ In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve thes
 Angular and Flutter both produce the same bearer token format accepted by the .NET backend:
 
 - `TokenClaims.subject` → `User.id` (extracted via `ICurrentUserService`)
+- verified roles or groups may inform IAM platform-role resolution, but do not grant it directly
 - Tenant context resolved by `TenantContextMiddleware` using IDENTITY-ACCESS domain
 - `TenantMembership.status === Active` enforced before any tenanted operation
 - `Permission` evaluation performed in the Application layer, not in the controller
+
+Neither client path should determine Superadmin locally. The final privileged role decision remains a backend and IAM concern.

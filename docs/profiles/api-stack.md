@@ -49,7 +49,9 @@ Identical to web-stack validation. On every protected request:
 4. Validate `exp`, `aud`, `iss`.
 5. Extract `sub` or `appid` / `oid` from TokenClaims (service principal tokens use `oid`).
 6. Resolve caller identity from claims (may be a service account User entity rather than a human User).
-7. Evaluate permissions appropriate to the service-to-service context.
+7. Normalize any verified external role or group signals into a provider-agnostic form.
+8. Delegate any platform-level privileged role resolution, including Superadmin, to the IDENTITY-ACCESS domain.
+9. Evaluate permissions appropriate to the service-to-service context.
 
 ## Tenant Context In api-stack
 
@@ -75,15 +77,17 @@ app/backend/src/
 In addition to the shared ADR seeds in AUTHENTICATION/ADR-SEEDS.md, resolve these for api-stack:
 
 1. **Caller Identity Model**: are callers mapped to User entities, or is there a separate service identity model?
-2. **Roles vs Scopes**: use Auth0 custom claims, Auth0 RBAC permissions, or standard OAuth2 scopes?
+2. **External Role Signals Vs Scopes**: if custom claims, groups, RBAC permissions, or scopes are present, which of them are normalized as inputs to IAM platform-role resolution rather than treated as direct grants?
 3. **Tenant Context Resolution**: how is tenant determined for service-to-service calls?
 4. **Client Credentials Storage**: how do callers store `client_secret`? Secrets manager recommended.
 5. **Token Caching By Callers**: do callers implement a custom in-memory cache, or use a standard OAuth2 client library?
+6. **Privileged Signal Fallback**: if the expected privileged signal is missing, does the caller continue as an ordinary authenticated identity or fail the privileged request immediately?
 
 ## Integration With IDENTITY-ACCESS Domain
 
 For service-to-service calls the IDENTITY-ACCESS model may be simplified:
 
-- Service principals may bypass per-tenant membership checks if they hold elevated platform-level permissions.
+- Verified claims or groups may be normalized as external signals for platform-level role resolution under IAM policy.
 - Any service-to-service call touching tenant-scoped data must still enforce tenant isolation.
+- Platform-level privileges do not implicitly create TenantMembership or TenantRole in any Tenant.
 - Document the authorization model for machine callers explicitly in a project ADR.
